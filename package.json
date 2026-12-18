@@ -1,0 +1,17 @@
+{
+  "name": "kanade-daw",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ブラウザで動く DAW（音楽制作ソフト）。音の部分はオープンソースの Tone.js と @tonejs/midi を利用。",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@tonejs/midi": "2.0.28",
+    "tone": "15.1.22"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

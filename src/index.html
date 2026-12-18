@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KANADE DAW</title>
+<meta name="claude:search" content="ブラウザで動くDAW（音楽制作ソフト）。タイムラインにクリップを並べ、ピアノロールでノートを打ち込み、ステップシーケンサーでドラムを組み、ミキサーとエフェクトで仕上げてWAVやMIDIに書き出す。墨色の画面に伝統色で色分けしたトラックが並ぶ、GarageBandやAbleton Liveに似た作曲ツール。">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": []}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Shippori+Mincho+B1:wght@800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<!--STYLE-->
+</head>
+<body>
+<div id="app">
+  <header class="topbar" id="topbar">
+    <div class="tb-a">
+      <div class="brand">
+        <span class="seal" aria-hidden="true">奏</span>
+        <div class="brand-text">
+          <b>KANADE</b>
+          <button class="proj-name" id="proj-name" title="曲名を変更">デモ曲</button>
+        </div>
+      </div>
+      <div class="menus">
+        <button class="menu-btn" id="m-file" aria-haspopup="menu">ファイル</button>
+        <button class="menu-btn" id="m-edit" aria-haspopup="menu">編集</button>
+      </div>
+    </div>
+    <div class="tb-b">
+      <div class="transport" role="group" aria-label="トランスポート">
+        <button class="ib" id="t-home" title="先頭へ（Home）" data-icon="home"></button>
+        <button class="ib play" id="t-play" title="再生 / 停止（Space）" data-icon="play"></button>
+        <button class="ib" id="t-stop" title="停止（もう一度で先頭へ）" data-icon="stop"></button>
+        <button class="ib rec" id="t-rec" title="録音（R）" data-icon="rec"></button>
+        <button class="ib" id="t-loop" title="ループ（L）" data-icon="loop"></button>
+      </div>
+      <div class="lcd" id="lcd" title="位置（小節.拍.16分）と経過時間">
+        <span class="lcd-pos" id="lcd-pos">1.1.1</span>
+        <span class="lcd-time" id="lcd-time">0:00.0</span>
+      </div>
+      <div class="tempo">
+        <label class="field"><span>BPM</span><input id="bpm" type="number" min="30" max="300" step="1" value="120" inputmode="numeric"></label>
+        <select id="ts" title="拍子" aria-label="拍子"></select>
+        <button class="ib" id="t-metro" title="メトロノーム（C）" data-icon="metro"></button>
+      </div>
+      <div class="tools">
+        <label class="field snap" title="スナップ：クリップやノートを揃える細かさ" data-icon="magnet"><select id="snap" aria-label="スナップ"></select></label>
+        <button class="ib" id="t-keys" title="パソコンのキーボードで演奏（M）" data-icon="keys"></button>
+      </div>
+    </div>
+    <div class="tb-c">
+      <div class="seg" role="group" aria-label="履歴">
+        <button class="ib sm" id="t-undo" title="元に戻す（Ctrl+Z）" data-icon="undo"></button>
+        <button class="ib sm" id="t-redo" title="やり直し（Ctrl+Shift+Z）" data-icon="redo"></button>
+      </div>
+      <button class="btn primary" id="t-export" data-icon="download" title="WAV / MIDI に書き出す"><span class="lbl">書き出し</span></button>
+      <div class="mmeter" title="マスター出力"><i id="mm-l"></i><i id="mm-r"></i></div>
+    </div>
+  </header>
+
+  <main class="workspace" id="workspace">
+    <section class="arrange" id="arrange" aria-label="アレンジ">
+      <div class="arr-corner">
+        <button class="btn ghost add-track" id="add-track" data-icon="plus" aria-label="トラックを追加"><span class="lbl">トラック</span></button>
+        <div class="corner-tools">
+          <button class="ib xs zoom" id="z-out" title="縮小（−）" data-icon="minus"></button>
+          <button class="ib xs zoom" id="z-in" title="拡大（＋）" data-icon="plus"></button>
+          <button class="ib xs" id="t-follow" title="再生位置に追従" data-icon="follow"></button>
+        </div>
+      </div>
+      <div class="ruler-wrap" id="ruler-wrap"><canvas id="ruler"></canvas></div>
+      <div class="track-list" id="track-list"><div class="tracks-inner" id="tracks-inner"></div></div>
+      <div class="arr-wrap" id="arr-wrap">
+        <canvas id="arr-canvas"></canvas>
+        <div class="arr-scroll" id="arr-scroll"><div class="arr-spacer" id="arr-spacer"></div></div>
+        <div class="boot" id="boot">読み込み中…</div>
+      </div>
+    </section>
+    <div class="splitter" id="splitter" role="separator" aria-label="下のパネルの高さ" tabindex="0"></div>
+    <section class="dock" id="dock">
+      <nav class="dock-tabs" id="dock-tabs" role="tablist">
+        <button role="tab" data-tab="editor" class="on">エディタ</button>
+        <button role="tab" data-tab="devices" aria-label="音源・エフェクト"><span class="long">音源・エフェクト</span><span class="short">音源</span></button>
+        <button role="tab" data-tab="mixer">ミキサー</button>
+        <span class="dock-info" id="dock-info"></span>
+      </nav>
+      <div class="dock-body">
+        <div class="panel on" id="p-editor" role="tabpanel"></div>
+        <div class="panel" id="p-devices" role="tabpanel"></div>
+        <div class="panel" id="p-mixer" role="tabpanel"></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="overlay-root"></div>
+<div id="toasts" aria-live="polite"></div>
+<!--SCRIPT-->
+</body>
+</html>
